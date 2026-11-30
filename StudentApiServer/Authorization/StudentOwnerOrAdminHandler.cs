@@ -7,13 +7,9 @@ using System.Security.Claims;
 // - The owner of the student record being requested
 namespace StudentApi.Authorization
 { 
-public class StudentOwnerOrAdminHandler
-    : AuthorizationHandler<StudentOwnerOrAdminRequirement, int>
+public class StudentOwnerOrAdminHandler : AuthorizationHandler<StudentOwnerOrAdminRequirement, int>
 {
-    protected override Task HandleRequirementAsync(
-        AuthorizationHandlerContext context,
-        StudentOwnerOrAdminRequirement requirement,
-        int studentId)
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context,StudentOwnerOrAdminRequirement requirement,int studentId)
     {
         // Admin override
         if (context.User.IsInRole("Admin"))

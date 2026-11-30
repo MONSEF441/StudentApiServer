@@ -3,13 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using StudentApi.Authorization;
-using System.Reflection.Metadata;
 using System.Text;
 
-
-
 var builder = WebApplication.CreateBuilder(args);
-
 
 // ===============================
 // JWT Authentication Configuration
@@ -24,13 +20,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            
+            ClockSkew = TimeSpan.Zero, // Enforces exact JWT expiration with no 5-minute grace period
+
             ValidIssuer = "StudentApi",
             ValidAudience = "StudentApiUsers",
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("THIS_IS_A_VERY_SECRET_KEY_123456"))
         };
     });
-
 
 // ===============================
 // Authorization Configuration
@@ -43,8 +39,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("StudentOwnerOrAdmin", policy =>
         policy.Requirements.Add(new StudentOwnerOrAdminRequirement()));
 });
-builder.Services.AddControllers();
 
+builder.Services.AddControllers();
 
 // ===============================
 // Swagger Configuration
@@ -72,25 +68,24 @@ builder.Services.AddSwaggerGen(options =>
         };
     });
 });
+
 var app = builder.Build();
 
+// ===============================
+// HTTP Request Pipeline
+// ===============================
 
-    // ===============================
-    // HTTP Request Pipeline
-    // ===============================
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseSwagger();
-        app.UseSwaggerUI();
-    }
+app.UseHttpsRedirection();
 
-    app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
-    app.UseAuthentication();
-    app.UseAuthorization();
+app.MapControllers();
 
-    app.MapControllers();
-
-    app.Run();
-
+app.Run();

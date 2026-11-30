@@ -53,7 +53,7 @@ namespace StudentApi.Data
                     {
                         studentsList.Add(new clsStudentDTO(
                             Convert.ToInt32(reader["StudentID"]),
-                            reader["FullName"]?.ToString() ?? string.Empty,
+                            reader["FullName"]?.ToString()?? string.Empty,
                             Convert.ToInt32(reader["Age"]),
                             Convert.ToDecimal(reader["Grade"]),
                             reader["Email"]?.ToString() ?? string.Empty,
