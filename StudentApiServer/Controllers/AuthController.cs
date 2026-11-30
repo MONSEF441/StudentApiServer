@@ -36,7 +36,7 @@ namespace StudentApi.Controllers
                 return Unauthorized("Invalid credentials");
 
             string accessToken = GenerateJwtToken(student);
-            string refreshToken = clsRefreshToken.CreateForStudent(student.StudentID);
+            string refreshToken = RefreshToken.CreateForStudent(student.StudentID);
 
             return Ok(new TokenResponse
             {
@@ -48,7 +48,7 @@ namespace StudentApi.Controllers
         [HttpPost("refresh")]
         public IActionResult Refresh([FromBody] RefreshRequest request)
         {
-            var rotation = clsRefreshToken.Rotate(request.RefreshToken);
+            var rotation = RefreshToken.Rotate(request.RefreshToken);
 
             if (!rotation.Success || rotation.NewRefreshToken == null)
                 return Unauthorized(rotation.Reason);
@@ -71,7 +71,7 @@ namespace StudentApi.Controllers
         [HttpPost("logout")]
         public IActionResult Logout([FromBody] LogoutRequest request)
         {
-            clsRefreshToken.Revoke(request.RefreshToken);
+            RefreshToken.Revoke(request.RefreshToken);
             return Ok("Logged out successfully");
         }
 
