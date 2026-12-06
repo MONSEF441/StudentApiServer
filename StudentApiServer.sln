@@ -5,7 +5,7 @@ VisualStudioVersion = 18.10.12217.157
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentAPIBusinessLayer", "StudentAPIBusinessLayer\StudentAPIBusinessLayer.csproj", "{E7F089CC-DEDC-4F2E-BCFA-E7990D028C18}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentDataAcessLayer", "StudentDataAcessLayer\StudentDataAcessLayer.csproj", "{EE24AD7E-D1DC-4717-A5E1-B7E70C1528CB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentDataAccessLayer", "StudentDataAcessLayer\StudentDataAccessLayer.csproj", "{EE24AD7E-D1DC-4717-A5E1-B7E70C1528CB}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentApi", "StudentApiServer\StudentApi.csproj", "{1FCEB890-B329-7EA6-5B36-1A90F4500986}"
 EndProject

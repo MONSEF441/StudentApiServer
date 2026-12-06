@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\StudentDataAcessLayer\StudentDataAcessLayer.csproj" />
+    <ProjectReference Include="..\StudentDataAcessLayer\StudentDataAccessLayer.csproj" />
   </ItemGroup>
 
 </Project>
