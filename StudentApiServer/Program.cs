@@ -1,14 +1,23 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using StudentApi.Authorization;
-using System.Text;
-using Microsoft.AspNetCore.RateLimiting;
-using System.Threading.RateLimiting;
 using System.Security.Claims;
+using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ===============================
+// Secret Key from Configuration / User Secrets
+// ===============================
+
+var jwtSigningKey = builder.Configuration["JwtSigningKey"]
+    ?? throw new InvalidOperationException("JwtSigningKey is not configured. Add it to User Secrets or environment variables.");
+
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey));
 
 // ===============================
 // JWT Authentication Configuration
@@ -27,7 +36,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
             ValidIssuer = "StudentApi",
             ValidAudience = "StudentApiUsers",
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("THIS_IS_A_VERY_SECRET_KEY_123456"))
+            IssuerSigningKey = signingKey
         };
     });
 
@@ -43,6 +52,9 @@ builder.Services.AddAuthorization(options =>
         policy.Requirements.Add(new StudentOwnerOrAdminRequirement()));
 });
 
+// ===============================
+// Rate Limiting Configuration
+// ===============================
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -115,13 +127,12 @@ app.Use(async (context, next) =>
         await context.Response.WriteAsync("Too many login attempts. Please try again later.");
     }
 });
+
 app.UseAuthentication();
-app.UseAuthorization();
 
 app.Use(async (context, next) =>
 {
     await next();
-
 
     if (context.Response.StatusCode == StatusCodes.Status403Forbidden)
     {
@@ -129,8 +140,7 @@ app.Use(async (context, next) =>
         var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var path = context.Request.Path.ToString();
 
-
-        // ✅ Centralized security log for authorization abuse
+        // Centralized security log for authorization abuse
         app.Logger.LogWarning(
             "Forbidden access. UserId={UserId}, Path={Path}, IP={IP}",
             userId,
@@ -139,6 +149,8 @@ app.Use(async (context, next) =>
         );
     }
 });
+
+app.UseAuthorization();
 
 app.MapControllers();
 

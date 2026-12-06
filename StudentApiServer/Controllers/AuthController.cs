@@ -16,10 +16,12 @@ namespace StudentApi.Controllers
     public class AuthController : ControllerBase
     {
         private readonly ILogger<AuthController> _logger;
+        private readonly IConfiguration _configuration;
 
-        public AuthController(ILogger<AuthController> logger)
+        public AuthController(ILogger<AuthController> logger, IConfiguration configuration)
         {
             _logger = logger;
+            _configuration = configuration;
         }
 
         [HttpPost("login")]
@@ -143,7 +145,7 @@ namespace StudentApi.Controllers
             return Ok("Logged out successfully");
         }
 
-        private static string GenerateJwtToken(Student student)
+        private string GenerateJwtToken(Student student)
         {
             var claims = new[]
             {
@@ -152,8 +154,11 @@ namespace StudentApi.Controllers
                 new Claim(ClaimTypes.Role, student.Role.Trim())
             };
 
+            var jwtSigningKey = _configuration["JwtSigningKey"]
+                ?? throw new InvalidOperationException("JwtSigningKey is not configured. Add it to User Secrets or environment variables.");
+
             var key = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes("THIS_IS_A_VERY_SECRET_KEY_123456"));
+                Encoding.UTF8.GetBytes(jwtSigningKey));
 
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
