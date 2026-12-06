@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using StudentApi.DTOs.Auth;
 using StudentApi.Models;
@@ -14,29 +15,65 @@ namespace StudentApi.Controllers
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
+        private readonly ILogger<AuthController> _logger;
+
+        public AuthController(ILogger<AuthController> logger)
+        {
+            _logger = logger;
+        }
+
         [HttpPost("login")]
+        [EnableRateLimiting("AuthLimiter")]
         public IActionResult Login([FromBody] LoginRequest request)
         {
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
             var studentDto = Student.GetAllStudents()
                 .FirstOrDefault(s => s.Email == request.Email);
 
             if (studentDto == null)
-                return Unauthorized("Invalid credentials");
+            {
+                _logger.LogWarning(
+                    "Failed login attempt (email not found). Email={Email}, IP={IP}",
+                    request.Email,
+                    ip);
 
-            // Load the BLL Student object via Student.Find
+                return Unauthorized("Invalid credentials");
+            }
+
             Student? student = Student.Find(studentDto.StudentID);
 
             if (student == null)
+            {
+                _logger.LogWarning(
+                    "Failed login attempt (student record not found). Email={Email}, IP={IP}",
+                    request.Email,
+                    ip);
+
                 return Unauthorized("Invalid credentials");
+            }
 
             bool isValidPassword =
                 BCrypt.Net.BCrypt.Verify(request.Password, student.PasswordHash);
 
             if (!isValidPassword)
+            {
+                _logger.LogWarning(
+                    "Failed login attempt (bad password). Email={Email}, IP={IP}",
+                    request.Email,
+                    ip);
+
                 return Unauthorized("Invalid credentials");
+            }
 
             string accessToken = GenerateJwtToken(student);
             string refreshToken = RefreshToken.CreateForStudent(student.StudentID);
+
+            _logger.LogInformation(
+                "Successful login. UserId={UserId}, Email={Email}, IP={IP}",
+                student.StudentID,
+                student.Email,
+                ip);
 
             return Ok(new TokenResponse
             {
@@ -46,20 +83,44 @@ namespace StudentApi.Controllers
         }
 
         [HttpPost("refresh")]
+        [EnableRateLimiting("AuthLimiter")]
         public IActionResult Refresh([FromBody] RefreshRequest request)
         {
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
             var rotation = RefreshToken.Rotate(request.RefreshToken);
 
             if (!rotation.Success || rotation.NewRefreshToken == null)
-                return Unauthorized(rotation.Reason);
+            {
+                // Never log request.RefreshToken! Log only StudentID (if resolved), Reason, and IP
+                _logger.LogWarning(
+                    "Failed refresh token attempt. StudentId={StudentId}, Reason={Reason}, IP={IP}",
+                    rotation.StudentID,
+                    rotation.Reason,
+                    ip);
 
-            // Uses your existing Student.Find(int studentID) in BLL
+                return Unauthorized(rotation.Reason);
+            }
+
             Student? student = Student.Find(rotation.StudentID);
 
             if (student == null)
+            {
+                _logger.LogWarning(
+                    "Refresh failed (student not found). StudentId={StudentId}, IP={IP}",
+                    rotation.StudentID,
+                    ip);
+
                 return Unauthorized("Student not found");
+            }
 
             string newAccessToken = GenerateJwtToken(student);
+
+            _logger.LogInformation(
+                "Refresh succeeded. UserId={UserId}, Email={Email}, IP={IP}",
+                student.StudentID,
+                student.Email,
+                ip);
 
             return Ok(new TokenResponse
             {
@@ -71,7 +132,14 @@ namespace StudentApi.Controllers
         [HttpPost("logout")]
         public IActionResult Logout([FromBody] LogoutRequest request)
         {
-            RefreshToken.Revoke(request.RefreshToken);
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            bool revoked = RefreshToken.Revoke(request.RefreshToken);
+
+            _logger.LogInformation(
+                "Logout requested. Revoked={Revoked}, IP={IP}",
+                revoked,
+                ip);
+
             return Ok("Logged out successfully");
         }
 
