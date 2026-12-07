@@ -1,0 +1,14 @@
+# Use this workspace to collaborate
+workspace:
+  id: c24dacd2-69d6-4f2f-8ab8-6c6586b25b0e
+
+localResources:
+  specs:
+    - ../01
+      StudentAPIServer/StudentApiServer/obj/Debug/net10.0/EndpointInfo/StudentApi.json
+    - ../01
+      StudentAPIServer/StudentApiServer/obj/Debug/net10.0/EndpointInfo/StudentApiServer.json
+    - ../01
+      StudentAPIServer/StudentApiServer/obj/Debug/net8.0/EndpointInfo/StudentApi.json
+    - ../01
+      StudentAPIServer/StudentApiServer/obj/Debug/net8.0/EndpointInfo/StudentApiServer.json
